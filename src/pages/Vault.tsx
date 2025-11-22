@@ -12,6 +12,7 @@ import { Shield, Plus, Search, Eye, EyeOff, Copy, Trash2, Edit, ArrowLeft } from
 import { useNavigate } from "react-router-dom";
 import { encryptPassword, decryptPassword, generatePassword, calculatePasswordStrength } from "@/lib/encryption";
 import { logAuditEvent } from "@/lib/audit";
+import { Badge } from "@/components/ui/badge";
 
 interface PasswordEntry {
   id: string;
@@ -25,7 +26,7 @@ interface PasswordEntry {
 }
 
 export default function Vault() {
-  const { user, signOut } = useAuth();
+  const { user, isAdmin, signOut } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [passwords, setPasswords] = useState<PasswordEntry[]>([]);
@@ -208,7 +209,12 @@ export default function Vault() {
                 <Shield className="w-6 h-6 text-primary-foreground" />
               </div>
               <div>
-                <h1 className="text-xl font-bold">Password Vault</h1>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl font-bold">Password Vault</h1>
+                  {isAdmin && (
+                    <Badge variant="outline" className="text-xs">Admin</Badge>
+                  )}
+                </div>
                 <p className="text-sm text-muted-foreground">Encrypted with AES-256</p>
               </div>
             </div>

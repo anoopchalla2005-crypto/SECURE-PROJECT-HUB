@@ -5,6 +5,7 @@ import { Shield, Key, Users, Activity, Lock, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
 
 export default function Dashboard() {
   const { user, isAdmin, signOut } = useAuth();
@@ -77,7 +78,15 @@ export default function Dashboard() {
 
       <main className="container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h2 className="text-3xl font-bold mb-2">Dashboard</h2>
+          <div className="flex items-center gap-3 mb-2">
+            <h2 className="text-3xl font-bold">Dashboard</h2>
+            {isAdmin && (
+              <Badge variant="default" className="text-xs">
+                <Shield className="w-3 h-3 mr-1" />
+                Administrator
+              </Badge>
+            )}
+          </div>
           <p className="text-muted-foreground">
             Welcome back! Here's an overview of your security status.
           </p>

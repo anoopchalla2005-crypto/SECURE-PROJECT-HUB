@@ -125,8 +125,15 @@ export default function AuditLogs() {
                 <Shield className="w-6 h-6 text-primary-foreground" />
               </div>
               <div>
-                <h1 className="text-xl font-bold">Audit Logs</h1>
-                <p className="text-sm text-muted-foreground">Security & Compliance Reporting</p>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl font-bold">Audit Logs</h1>
+                  {isAdmin && (
+                    <Badge variant="outline" className="text-xs">Admin View - All Users</Badge>
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {isAdmin ? "Viewing all system activity" : "Your security & compliance tracking"}
+                </p>
               </div>
             </div>
           </div>
