@@ -3,10 +3,16 @@ import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 
+type UserRole = 'admin' | 'manager' | 'security_audit' | 'user' | 'read_only' | null;
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
+  userRole: UserRole;
   isAdmin: boolean;
+  isManager: boolean;
+  isSecurityAudit: boolean;
+  isReadOnly: boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
@@ -18,9 +24,15 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [userRole, setUserRole] = useState<UserRole>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+
+  // Derived role checks
+  const isAdmin = userRole === 'admin';
+  const isManager = userRole === 'manager';
+  const isSecurityAudit = userRole === 'security_audit';
+  const isReadOnly = userRole === 'read_only';
 
   useEffect(() => {
     // Set up auth state listener
@@ -30,9 +42,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(session?.user ?? null);
         
         if (session?.user) {
-          setTimeout(() => checkAdminRole(session.user.id), 0);
+          setTimeout(() => checkUserRole(session.user.id), 0);
         } else {
-          setIsAdmin(false);
+          setUserRole(null);
         }
       }
     );
@@ -43,7 +55,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(session?.user ?? null);
       
       if (session?.user) {
-        checkAdminRole(session.user.id);
+        checkUserRole(session.user.id);
       }
       setLoading(false);
     });
@@ -51,19 +63,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const checkAdminRole = async (userId: string) => {
+  const checkUserRole = async (userId: string) => {
     try {
       const { data, error } = await supabase
         .from('user_roles')
         .select('role')
         .eq('user_id', userId)
-        .eq('role', 'admin')
+        .order('role', { ascending: true })
+        .limit(1)
         .maybeSingle();
 
-      setIsAdmin(!!data && !error);
+      if (data && !error) {
+        setUserRole(data.role as UserRole);
+      } else {
+        setUserRole('user'); // Default to user role if not found
+      }
     } catch (error) {
-      console.error('Error checking admin role:', error);
-      setIsAdmin(false);
+      console.error('Error checking user role:', error);
+      setUserRole('user');
     }
   };
 
@@ -97,7 +114,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, isAdmin, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      session, 
+      userRole,
+      isAdmin, 
+      isManager,
+      isSecurityAudit,
+      isReadOnly,
+      loading, 
+      signIn, 
+      signUp, 
+      signOut 
+    }}>
       {children}
     </AuthContext.Provider>
   );
