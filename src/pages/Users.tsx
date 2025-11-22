@@ -9,6 +9,7 @@ import { ArrowLeft, Shield, UserCog } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RoleBadge, getRolePermissions } from "@/components/RoleBadge";
 
 interface UserProfile {
   id: string;
@@ -16,24 +17,24 @@ interface UserProfile {
   full_name: string;
   created_at: string;
   user_roles: {
-    role: 'admin' | 'user';
+    role: 'admin' | 'manager' | 'security_audit' | 'user' | 'read_only';
   }[];
 }
 
 export default function Users() {
-  const { user, isAdmin, signOut } = useAuth();
+  const { user, isAdmin, isManager, userRole, signOut } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!isAdmin) {
+    if (!isAdmin && !isManager) {
       navigate('/dashboard');
       return;
     }
     loadUsers();
-  }, [isAdmin]);
+  }, [isAdmin, isManager]);
 
   const loadUsers = async () => {
     try {
@@ -71,8 +72,17 @@ export default function Users() {
     }
   };
 
-  const updateUserRole = async (userId: string, newRole: 'admin' | 'user') => {
+  const updateUserRole = async (userId: string, newRole: 'admin' | 'manager' | 'security_audit' | 'user' | 'read_only') => {
     try {
+      // Managers can only assign user and read_only roles
+      if (isManager && !isAdmin && (newRole === 'admin' || newRole === 'manager' || newRole === 'security_audit')) {
+        toast({
+          title: "Permission denied",
+          description: "Managers can only assign User and Read Only roles",
+          variant: "destructive",
+        });
+        return;
+      }
       // Remove all existing roles
       await supabase
         .from('user_roles')
@@ -104,8 +114,13 @@ export default function Users() {
     }
   };
 
-  const getUserRole = (userRoles: { role: 'admin' | 'user' }[]): 'admin' | 'user' => {
-    return userRoles.find(r => r.role === 'admin') ? 'admin' : 'user';
+  const getUserRole = (userRoles: { role: 'admin' | 'manager' | 'security_audit' | 'user' | 'read_only' }[]): 'admin' | 'manager' | 'security_audit' | 'user' | 'read_only' => {
+    // Return highest privilege role
+    if (userRoles.find(r => r.role === 'admin')) return 'admin';
+    if (userRoles.find(r => r.role === 'manager')) return 'manager';
+    if (userRoles.find(r => r.role === 'security_audit')) return 'security_audit';
+    if (userRoles.find(r => r.role === 'user')) return 'user';
+    return 'read_only';
   };
 
   return (
@@ -182,9 +197,7 @@ export default function Users() {
                         </TableCell>
                         <TableCell>{userProfile.full_name || '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={currentRole === 'admin' ? 'default' : 'secondary'}>
-                            {currentRole}
-                          </Badge>
+                          <RoleBadge role={currentRole} />
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           {new Date(userProfile.created_at).toLocaleDateString()}
@@ -192,17 +205,20 @@ export default function Users() {
                         <TableCell>
                           <Select
                             value={currentRole}
-                            onValueChange={(value: 'admin' | 'user') => 
+                            onValueChange={(value: 'admin' | 'manager' | 'security_audit' | 'user' | 'read_only') => 
                               updateUserRole(userProfile.id, value)
                             }
                             disabled={isCurrentUser}
                           >
-                            <SelectTrigger className="w-32">
+                            <SelectTrigger className="w-40">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
+                              <SelectItem value="read_only">Read Only</SelectItem>
                               <SelectItem value="user">User</SelectItem>
-                              <SelectItem value="admin">Admin</SelectItem>
+                              <SelectItem value="security_audit" disabled={isManager && !isAdmin}>Security Audit</SelectItem>
+                              <SelectItem value="manager" disabled={isManager && !isAdmin}>Manager</SelectItem>
+                              <SelectItem value="admin" disabled={isManager && !isAdmin}>Administrator</SelectItem>
                             </SelectContent>
                           </Select>
                         </TableCell>
@@ -219,22 +235,55 @@ export default function Users() {
           <CardHeader>
             <CardTitle>Role Permissions</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             <div>
-              <h4 className="font-semibold mb-2">User Role:</h4>
+              <div className="flex items-center gap-2 mb-2">
+                <RoleBadge role="admin" />
+              </div>
               <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
-                <li>Manage own passwords and credentials</li>
-                <li>View own audit logs</li>
-                <li>Access password vault</li>
+                {getRolePermissions('admin').map((perm, i) => (
+                  <li key={i}>{perm}</li>
+                ))}
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold mb-2">Admin Role:</h4>
+              <div className="flex items-center gap-2 mb-2">
+                <RoleBadge role="manager" />
+              </div>
               <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
-                <li>All user permissions</li>
-                <li>View all audit logs</li>
-                <li>Manage user roles</li>
-                <li>Access user management dashboard</li>
+                {getRolePermissions('manager').map((perm, i) => (
+                  <li key={i}>{perm}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <RoleBadge role="security_audit" />
+              </div>
+              <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                {getRolePermissions('security_audit').map((perm, i) => (
+                  <li key={i}>{perm}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <RoleBadge role="user" />
+              </div>
+              <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                {getRolePermissions('user').map((perm, i) => (
+                  <li key={i}>{perm}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <RoleBadge role="read_only" />
+              </div>
+              <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                {getRolePermissions('read_only').map((perm, i) => (
+                  <li key={i}>{perm}</li>
+                ))}
               </ul>
             </div>
           </CardContent>

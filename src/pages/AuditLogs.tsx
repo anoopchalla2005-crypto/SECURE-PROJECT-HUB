@@ -23,7 +23,7 @@ interface AuditLog {
 }
 
 export default function AuditLogs() {
-  const { user, isAdmin, signOut } = useAuth();
+  const { user, isAdmin, isManager, isSecurityAudit, signOut } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -31,7 +31,7 @@ export default function AuditLogs() {
 
   useEffect(() => {
     loadLogs();
-  }, [user, isAdmin]);
+  }, [user, isAdmin, isManager, isSecurityAudit]);
 
   const loadLogs = async () => {
     if (!user) return;
@@ -43,8 +43,8 @@ export default function AuditLogs() {
         .order('created_at', { ascending: false })
         .limit(100);
 
-      // Non-admins can only see their own logs
-      if (!isAdmin) {
+      // Non-admins/managers/security auditors can only see their own logs
+      if (!isAdmin && !isManager && !isSecurityAudit) {
         query = query.eq('user_id', user.id);
       }
 
@@ -127,12 +127,17 @@ export default function AuditLogs() {
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-bold">Audit Logs</h1>
-                  {isAdmin && (
-                    <Badge variant="outline" className="text-xs">Admin View - All Users</Badge>
+                  {(isAdmin || isManager || isSecurityAudit) && (
+                    <Badge variant="outline" className="text-xs">
+                      {isAdmin ? 'Admin' : isManager ? 'Manager' : 'Security Audit'} View - All Users
+                    </Badge>
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {isAdmin ? "Viewing all system activity" : "Your security & compliance tracking"}
+                  {(isAdmin || isManager || isSecurityAudit) 
+                    ? "Viewing all system activity" 
+                    : "Your security & compliance tracking"
+                  }
                 </p>
               </div>
             </div>

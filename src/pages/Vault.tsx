@@ -26,7 +26,7 @@ interface PasswordEntry {
 }
 
 export default function Vault() {
-  const { user, isAdmin, signOut } = useAuth();
+  const { user, userRole, isReadOnly, isAdmin, signOut } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [passwords, setPasswords] = useState<PasswordEntry[]>([]);
@@ -224,6 +224,21 @@ export default function Vault() {
       </header>
 
       <main className="container mx-auto px-4 py-8">
+        {isReadOnly && (
+          <Card className="mb-6 border-yellow-500 bg-yellow-50 dark:bg-yellow-950">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-2 text-yellow-800 dark:text-yellow-200">
+                <Badge variant="outline" className="gap-1">
+                  Read Only Access
+                </Badge>
+                <p className="text-sm">
+                  You have read-only access. You can view passwords but cannot create, edit, or delete them.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="mb-6 space-y-4">
           <div className="flex gap-4">
             <div className="flex-1 relative">
@@ -235,16 +250,17 @@ export default function Vault() {
                 className="pl-10"
               />
             </div>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <DialogTrigger asChild>
-                <Button onClick={() => {
-                  setEditingId(null);
-                  setFormData({ title: "", website: "", username: "", password: "", notes: "" });
-                }}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Password
-                </Button>
-              </DialogTrigger>
+            {!isReadOnly && (
+              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button onClick={() => {
+                    setEditingId(null);
+                    setFormData({ title: "", website: "", username: "", password: "", notes: "" });
+                  }}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Password
+                  </Button>
+                </DialogTrigger>
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
                   <DialogTitle>{editingId ? "Edit" : "Add"} Password</DialogTitle>
@@ -370,6 +386,7 @@ export default function Vault() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+            )}
           </div>
 
           <div className="bg-muted/50 p-4 rounded-lg border">
@@ -434,6 +451,7 @@ export default function Vault() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        disabled={isReadOnly}
                         onClick={() => {
                           setEditingId(entry.id);
                           setFormData({
@@ -451,6 +469,7 @@ export default function Vault() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        disabled={isReadOnly}
                         onClick={() => handleDelete(entry.id)}
                       >
                         <Trash2 className="h-4 w-4" />

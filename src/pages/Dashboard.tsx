@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 
 export default function Dashboard() {
-  const { user, isAdmin, signOut } = useAuth();
+  const { user, userRole, isAdmin, isManager, isSecurityAudit, signOut } = useAuth();
   const navigate = useNavigate();
   const [stats, setStats] = useState({
     totalPasswords: 0,
@@ -80,10 +80,10 @@ export default function Dashboard() {
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
             <h2 className="text-3xl font-bold">Dashboard</h2>
-            {isAdmin && (
-              <Badge variant="default" className="text-xs">
-                <Shield className="w-3 h-3 mr-1" />
-                Administrator
+            {userRole && (
+              <Badge variant={userRole === 'admin' ? 'default' : 'secondary'} className="text-xs">
+                {userRole === 'admin' && <Shield className="w-3 h-3 mr-1" />}
+                {userRole.replace('_', ' ').toUpperCase()}
               </Badge>
             )}
           </div>
@@ -104,7 +104,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {isAdmin && (
+          {(isAdmin || isManager) && (
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Users</CardTitle>
@@ -163,7 +163,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {isAdmin && (
+          {(isAdmin || isManager) && (
             <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate('/users')}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -176,6 +176,23 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <Button variant="outline" className="w-full">Manage Users</Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {(isAdmin || isSecurityAudit) && (
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate('/security')}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shield className="w-5 h-5" />
+                  Security Dashboard
+                </CardTitle>
+                <CardDescription>
+                  Security analytics and compliance
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button variant="outline" className="w-full">View Analytics</Button>
               </CardContent>
             </Card>
           )}
