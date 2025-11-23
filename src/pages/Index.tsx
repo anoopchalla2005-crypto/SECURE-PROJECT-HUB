@@ -55,7 +55,7 @@ const Index = () => {
               onClick={() => navigate("/auth")}
               className="border-white text-white hover:bg-white/10"
             >
-              Sign In
+              Back
             </Button>
           </div>
 
