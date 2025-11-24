@@ -148,20 +148,22 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate('/audit')}>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Activity className="w-5 h-5" />
-                Audit Logs
-              </CardTitle>
-              <CardDescription>
-                View security logs and compliance reports
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button variant="outline" className="w-full">View Logs</Button>
-            </CardContent>
-          </Card>
+          {isSecurityAudit && (
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate('/audit')}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Activity className="w-5 h-5" />
+                  Audit Logs
+                </CardTitle>
+                <CardDescription>
+                  View security logs and compliance reports
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button variant="outline" className="w-full">View Logs</Button>
+              </CardContent>
+            </Card>
+          )}
 
           {(isAdmin || isManager) && (
             <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate('/users')}>

@@ -23,32 +23,36 @@ interface AuditLog {
 }
 
 export default function AuditLogs() {
-  const { user, isAdmin, isManager, isSecurityAudit, signOut } = useAuth();
+  const { user, isSecurityAudit, signOut } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Redirect if not security_audit role
+    if (!isSecurityAudit) {
+      toast({
+        title: "Access Denied",
+        description: "Only security audit role can access audit logs",
+        variant: "destructive",
+      });
+      navigate('/dashboard');
+      return;
+    }
     loadLogs();
-  }, [user, isAdmin, isManager, isSecurityAudit]);
+  }, [user, isSecurityAudit, navigate, toast]);
 
   const loadLogs = async () => {
     if (!user) return;
 
     try {
-      let query = supabase
+      // Only security_audit can view all logs
+      const { data, error } = await supabase
         .from('audit_logs')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(100);
-
-      // Non-admins/managers/security auditors can only see their own logs
-      if (!isAdmin && !isManager && !isSecurityAudit) {
-        query = query.eq('user_id', user.id);
-      }
-
-      const { data, error } = await query;
 
       if (error) throw error;
 
@@ -127,17 +131,12 @@ export default function AuditLogs() {
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-bold">Audit Logs</h1>
-                  {(isAdmin || isManager || isSecurityAudit) && (
-                    <Badge variant="outline" className="text-xs">
-                      {isAdmin ? 'Admin' : isManager ? 'Manager' : 'Security Audit'} View - All Users
-                    </Badge>
-                  )}
+                  <Badge variant="outline" className="text-xs">
+                    Security Audit View - All Users
+                  </Badge>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {(isAdmin || isManager || isSecurityAudit) 
-                    ? "Viewing all system activity" 
-                    : "Your security & compliance tracking"
-                  }
+                  Viewing all system activity
                 </p>
               </div>
             </div>
@@ -151,7 +150,7 @@ export default function AuditLogs() {
           <div>
             <h2 className="text-2xl font-bold">Activity Logs</h2>
             <p className="text-muted-foreground">
-              {isAdmin ? "All system activity" : "Your account activity"}
+              All system activity
             </p>
           </div>
           <Button onClick={exportLogs}>
@@ -178,7 +177,7 @@ export default function AuditLogs() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Timestamp</TableHead>
-                    {isAdmin && <TableHead>User</TableHead>}
+                    <TableHead>User</TableHead>
                     <TableHead>Action</TableHead>
                     <TableHead>Resource</TableHead>
                     <TableHead>Details</TableHead>
@@ -190,11 +189,9 @@ export default function AuditLogs() {
                       <TableCell className="font-mono text-sm">
                         {new Date(log.created_at).toLocaleString()}
                       </TableCell>
-                      {isAdmin && (
-                        <TableCell>
-                          {log.profiles?.email || 'Unknown'}
-                        </TableCell>
-                      )}
+                      <TableCell>
+                        {log.profiles?.email || 'Unknown'}
+                      </TableCell>
                       <TableCell>
                         <Badge className={getActionColor(log.action)}>
                           {log.action}
