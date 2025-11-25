@@ -82,10 +82,15 @@ export type Database = {
           category_id: string | null
           created_at: string
           encrypted_password: string
+          expires_at: string | null
+          expiry_reminder_sent: boolean | null
           id: string
+          is_compromised: boolean | null
           is_favorite: boolean | null
           last_accessed: string | null
+          last_changed: string | null
           notes: string | null
+          strength_score: number | null
           title: string
           updated_at: string
           user_id: string
@@ -96,10 +101,15 @@ export type Database = {
           category_id?: string | null
           created_at?: string
           encrypted_password: string
+          expires_at?: string | null
+          expiry_reminder_sent?: boolean | null
           id?: string
+          is_compromised?: boolean | null
           is_favorite?: boolean | null
           last_accessed?: string | null
+          last_changed?: string | null
           notes?: string | null
+          strength_score?: number | null
           title: string
           updated_at?: string
           user_id: string
@@ -110,10 +120,15 @@ export type Database = {
           category_id?: string | null
           created_at?: string
           encrypted_password?: string
+          expires_at?: string | null
+          expiry_reminder_sent?: boolean | null
           id?: string
+          is_compromised?: boolean | null
           is_favorite?: boolean | null
           last_accessed?: string | null
+          last_changed?: string | null
           notes?: string | null
+          strength_score?: number | null
           title?: string
           updated_at?: string
           user_id?: string
@@ -137,6 +152,7 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
+          theme_preference: string | null
           updated_at: string
         }
         Insert: {
@@ -145,6 +161,7 @@ export type Database = {
           email: string
           full_name?: string | null
           id: string
+          theme_preference?: string | null
           updated_at?: string
         }
         Update: {
@@ -153,7 +170,76 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
+          theme_preference?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      shared_passwords: {
+        Row: {
+          expires_at: string | null
+          id: string
+          password_id: string
+          permission: string
+          shared_at: string
+          shared_by: string
+          shared_with: string
+        }
+        Insert: {
+          expires_at?: string | null
+          id?: string
+          password_id: string
+          permission?: string
+          shared_at?: string
+          shared_by: string
+          shared_with: string
+        }
+        Update: {
+          expires_at?: string | null
+          id?: string
+          password_id?: string
+          permission?: string
+          shared_at?: string
+          shared_by?: string
+          shared_with?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shared_passwords_password_id_fkey"
+            columns: ["password_id"]
+            isOneToOne: false
+            referencedRelation: "password_vaults"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      totp_codes: {
+        Row: {
+          created_at: string
+          encrypted_secret: string
+          id: string
+          notes: string | null
+          service_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          encrypted_secret: string
+          id?: string
+          notes?: string | null
+          service_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          encrypted_secret?: string
+          id?: string
+          notes?: string | null
+          service_name?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }

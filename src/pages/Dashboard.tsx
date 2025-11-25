@@ -1,11 +1,12 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield, Key, Users, Activity, Lock, Plus } from "lucide-react";
+import { Shield, Key, Users, Activity, Lock, Plus, Heart, Clock, KeyRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function Dashboard() {
   const { user, userRole, isAdmin, isManager, isSecurityAudit, signOut } = useAuth();
@@ -14,6 +15,8 @@ export default function Dashboard() {
     totalPasswords: 0,
     totalUsers: 0,
     recentActivity: 0,
+    weakPasswords: 0,
+    expiringPasswords: 0,
   });
 
   useEffect(() => {
@@ -29,6 +32,23 @@ export default function Dashboard() {
         .from('password_vaults')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', user.id);
+
+      // Load weak passwords count
+      const { count: weakCount } = await supabase
+        .from('password_vaults')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .lt('strength_score', 50);
+
+      // Load expiring passwords count
+      const sevenDaysFromNow = new Date();
+      sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7);
+      const { count: expiringCount } = await supabase
+        .from('password_vaults')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .not('expires_at', 'is', null)
+        .lte('expires_at', sevenDaysFromNow.toISOString());
 
       // Load user count (admin only)
       let userCount = 0;
@@ -50,6 +70,8 @@ export default function Dashboard() {
         totalPasswords: passwordCount || 0,
         totalUsers: userCount,
         recentActivity: activityCount || 0,
+        weakPasswords: weakCount || 0,
+        expiringPasswords: expiringCount || 0,
       });
     } catch (error) {
       console.error('Error loading stats:', error);
@@ -70,7 +92,8 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">{user?.email}</span>
+            <span className="text-sm text-muted-foreground hidden sm:inline">{user?.email}</span>
+            <ThemeToggle />
             <Button variant="outline" onClick={signOut}>Sign Out</Button>
           </div>
         </div>
@@ -92,7 +115,8 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3 mb-8">
+        {/* Stats Grid */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Passwords</CardTitle>
@@ -104,18 +128,33 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {(isAdmin || isManager) && (
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats.totalUsers}</div>
-                <p className="text-xs text-muted-foreground">Active system users</p>
-              </CardContent>
-            </Card>
-          )}
+          <Card className={stats.weakPasswords > 0 ? "border-destructive/50" : ""}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Weak Passwords</CardTitle>
+              <Heart className="h-4 w-4 text-destructive" />
+            </CardHeader>
+            <CardContent>
+              <div className={`text-2xl font-bold ${stats.weakPasswords > 0 ? "text-destructive" : "text-success"}`}>
+                {stats.weakPasswords}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {stats.weakPasswords > 0 ? "Need attention" : "All passwords strong"}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className={stats.expiringPasswords > 0 ? "border-warning/50" : ""}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Expiring Soon</CardTitle>
+              <Clock className="h-4 w-4 text-warning" />
+            </CardHeader>
+            <CardContent>
+              <div className={`text-2xl font-bold ${stats.expiringPasswords > 0 ? "text-warning" : ""}`}>
+                {stats.expiringPasswords}
+              </div>
+              <p className="text-xs text-muted-foreground">Within next 7 days</p>
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -129,7 +168,8 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        {/* Navigation Cards */}
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate('/vault')}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -145,6 +185,51 @@ export default function Dashboard() {
                 <Plus className="w-4 h-4 mr-2" />
                 Open Vault
               </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate('/health')}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Heart className="w-5 h-5" />
+                Password Health
+              </CardTitle>
+              <CardDescription>
+                Analyze password strength and security
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="outline" className="w-full">View Health</Button>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate('/totp')}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <KeyRound className="w-5 h-5" />
+                2FA Backup Codes
+              </CardTitle>
+              <CardDescription>
+                Store your 2FA recovery codes securely
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="outline" className="w-full">Manage 2FA</Button>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate('/timeline')}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="w-5 h-5" />
+                Activity Timeline
+              </CardTitle>
+              <CardDescription>
+                View your vault activity history
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="outline" className="w-full">View Timeline</Button>
             </CardContent>
           </Card>
 
