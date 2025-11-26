@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Shield, Plus, Search, Eye, EyeOff, Copy, Trash2, Edit, ArrowLeft, KeyRound, AlertTriangle } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNavigate } from "react-router-dom";
 import { encryptPassword, decryptPassword } from "@/lib/encryption";
 import { logAuditEvent } from "@/lib/audit";
@@ -192,7 +193,10 @@ export default function TotpCodes() {
               </div>
             </div>
           </div>
-          <Button variant="outline" onClick={signOut}>Sign Out</Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button variant="outline" onClick={signOut}>Sign Out</Button>
+          </div>
         </div>
       </header>
 
