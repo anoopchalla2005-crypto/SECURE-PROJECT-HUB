@@ -23,25 +23,27 @@ interface AuditLog {
 }
 
 export default function AuditLogs() {
-  const { user, isSecurityAudit, signOut } = useAuth();
+  const { user, isSecurityAudit, isAdmin, signOut } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const hasAccess = isSecurityAudit || isAdmin;
+
   useEffect(() => {
-    // Redirect if not security_audit role
-    if (!isSecurityAudit) {
+    // Redirect if not security_audit or admin role
+    if (!hasAccess) {
       toast({
         title: "Access Denied",
-        description: "Only security audit role can access audit logs",
+        description: "Only admin or security audit roles can access audit logs",
         variant: "destructive",
       });
       navigate('/dashboard');
       return;
     }
     loadLogs();
-  }, [user, isSecurityAudit, navigate, toast]);
+  }, [user, hasAccess, navigate, toast]);
 
   const loadLogs = async () => {
     if (!user) return;
@@ -132,7 +134,7 @@ export default function AuditLogs() {
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-bold">Audit Logs</h1>
                   <Badge variant="outline" className="text-xs">
-                    Security Audit View - All Users
+                    {isAdmin ? 'Admin View' : 'Security Audit View'} - All Users
                   </Badge>
                 </div>
                 <p className="text-sm text-muted-foreground">

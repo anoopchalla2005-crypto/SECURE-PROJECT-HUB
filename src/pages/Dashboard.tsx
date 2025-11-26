@@ -233,7 +233,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {isSecurityAudit && (
+          {(isSecurityAudit || isAdmin) && (
             <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate('/audit')}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
