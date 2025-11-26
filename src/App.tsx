@@ -22,7 +22,7 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider defaultTheme="system" storageKey="vault-theme">
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey="vault-theme">
       <TooltipProvider>
         <Toaster />
         <Sonner />

@@ -28,6 +28,7 @@ import {
   Calendar,
   Clock,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface AuditLog {
   id: string;
@@ -157,7 +158,10 @@ export default function ActivityTimeline() {
               </div>
             </div>
           </div>
-          <Button variant="outline" onClick={signOut}>Sign Out</Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button variant="outline" onClick={signOut}>Sign Out</Button>
+          </div>
         </div>
       </header>
 

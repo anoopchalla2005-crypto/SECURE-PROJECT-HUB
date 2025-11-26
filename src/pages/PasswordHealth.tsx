@@ -6,13 +6,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useNavigate } from "react-router-dom";
-import { Shield, ArrowLeft, AlertTriangle, CheckCircle, Clock, RefreshCw, Lock } from "lucide-react";
+import { Shield, ArrowLeft, AlertTriangle, CheckCircle, Clock, RefreshCw, Lock, Eye, EyeOff } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
 import { decryptPassword, calculatePasswordStrength } from "@/lib/encryption";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff } from "lucide-react";
 
 interface PasswordWithHealth {
   id: string;
@@ -176,7 +176,10 @@ export default function PasswordHealth() {
               </div>
             </div>
           </div>
-          <Button variant="outline" onClick={signOut}>Sign Out</Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button variant="outline" onClick={signOut}>Sign Out</Button>
+          </div>
         </div>
       </header>
 
